@@ -1,0 +1,459 @@
+/* Enhanced GitHub PR - Injected Styles */
+
+/* Override GitHub's default margin on discussion header */
+#partial-discussion-header {
+  margin-bottom: 0 !important;
+}
+
+/* Sticky tab navigation - appears below GitHub's fixed header */
+/* Only applied when .enhanced-github-sticky-tab class is on body */
+/* Only target the main PR tab navigation, not other tabnavs like Review changes */
+body.enhanced-github-sticky-tab .pr-alerts-banner ~ .tabnav,
+body.enhanced-github-sticky-tab [data-catalyst] > .tabnav {
+  position: sticky !important;
+  top: 64px !important;
+  z-index: 90 !important;
+  background-color: var(--bgColor-default, #ffffff) !important;
+  padding-top: 8px !important;
+  padding-bottom: 0 !important;
+  border-bottom: 1px solid var(--borderColor-muted, #d0d7de) !important;
+}
+
+/* Dark mode support for sticky tab */
+@media (prefers-color-scheme: dark) {
+  body.enhanced-github-sticky-tab .pr-alerts-banner ~ .tabnav,
+  body.enhanced-github-sticky-tab [data-catalyst] > .tabnav {
+    background-color: var(--bgColor-default, #0d1117) !important;
+    border-bottom-color: var(--borderColor-muted, #30363d) !important;
+  }
+}
+
+/* Info Bar Container - Flat design matching GitHub's native style */
+.enhanced-github-info-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 0;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--fgColor-muted, #656d76);
+}
+
+/* Individual Info Item - Minimal styling */
+.enhanced-github-info-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Icon styling */
+.enhanced-github-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+}
+
+.enhanced-github-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Label */
+.enhanced-github-label {
+  font-weight: 400;
+  color: var(--fgColor-muted, #656d76);
+}
+
+/* Value */
+.enhanced-github-value {
+  font-weight: 600;
+  color: var(--fgColor-default, #1f2328);
+}
+
+
+/* Status Colors - Icon and text colors only */
+.enhanced-github-status-success .enhanced-github-icon,
+.enhanced-github-status-success .enhanced-github-label {
+  color: var(--fgColor-success, #1a7f37);
+}
+
+.enhanced-github-status-error .enhanced-github-icon,
+.enhanced-github-status-error .enhanced-github-label {
+  color: var(--fgColor-danger, #cf222e);
+}
+
+.enhanced-github-status-warning .enhanced-github-icon,
+.enhanced-github-status-warning .enhanced-github-label {
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.enhanced-github-status-pending .enhanced-github-icon,
+.enhanced-github-status-pending .enhanced-github-label {
+  color: var(--fgColor-attention, #9a6700);
+}
+
+.enhanced-github-status-pending .enhanced-github-icon {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.enhanced-github-status-neutral .enhanced-github-icon,
+.enhanced-github-status-neutral .enhanced-github-label {
+  color: var(--fgColor-muted, #656d76);
+}
+
+.enhanced-github-status-time .enhanced-github-icon,
+.enhanced-github-status-time .enhanced-github-label {
+  color: var(--fgColor-muted, #656d76);
+}
+
+/* Pulse animation for pending status */
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* PR List compact styles */
+.enhanced-github-list-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+
+.enhanced-github-compact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.enhanced-github-icon-small {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+}
+
+.enhanced-github-icon-small svg {
+  width: 12px;
+  height: 12px;
+}
+
+.enhanced-github-compact-value {
+  font-weight: 500;
+  color: var(--fgColor-muted, #656d76);
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .enhanced-github-info-bar {
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-label {
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-value {
+    color: var(--fgColor-default, #c9d1d9);
+  }
+
+  .enhanced-github-compact-value {
+    color: var(--fgColor-muted, #8b949e);
+  }
+}
+
+/* Chevron button inside Conversation tab */
+.enhanced-github-chevron-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 4px;
+  padding: 2px;
+  cursor: pointer;
+  color: var(--fgColor-muted, #656d76);
+  border-radius: 4px;
+  vertical-align: middle;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.enhanced-github-chevron-btn:hover {
+  color: var(--fgColor-default, #1f2328);
+  background-color: var(--bgColor-neutral-muted, rgba(175, 184, 193, 0.2));
+}
+
+.enhanced-github-chevron-btn.active {
+  color: var(--fgColor-accent, #0969da);
+  background-color: var(--bgColor-accent-muted, #ddf4ff);
+}
+
+.enhanced-github-chevron-btn.active svg {
+  transform: rotate(180deg);
+}
+
+/* Floating PR Description Box */
+.enhanced-github-floating-description {
+  position: fixed;
+  top: 100px;
+  right: 20px;
+  width: 600px;
+  min-width: 300px;
+  min-height: 200px;
+  max-height: 80vh;
+  background-color: var(--bgColor-default, #ffffff);
+  border: 1px solid var(--borderColor-default, #d0d7de);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(140, 149, 159, 0.2);
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  resize: both;
+  overflow: hidden;
+}
+
+.enhanced-github-floating-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--borderColor-muted, #d0d7de);
+  cursor: move;
+  user-select: none;
+  background-color: var(--bgColor-muted, #f6f8fa);
+  border-radius: 8px 8px 0 0;
+}
+
+.enhanced-github-floating-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--fgColor-default, #1f2328);
+}
+
+.enhanced-github-floating-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--fgColor-muted, #656d76);
+}
+
+.enhanced-github-floating-close:hover {
+  background-color: var(--bgColor-neutral-muted, #afb8c133);
+  color: var(--fgColor-default, #1f2328);
+}
+
+.enhanced-github-floating-content {
+  padding: 16px;
+  overflow-y: auto;
+  flex: 1;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.enhanced-github-floating-content h1,
+.enhanced-github-floating-content h2,
+.enhanced-github-floating-content h3 {
+  margin-top: 16px;
+  margin-bottom: 8px;
+}
+
+.enhanced-github-floating-content h1:first-child,
+.enhanced-github-floating-content h2:first-child,
+.enhanced-github-floating-content h3:first-child {
+  margin-top: 0;
+}
+
+.enhanced-github-floating-content p {
+  margin-bottom: 8px;
+}
+
+.enhanced-github-floating-content pre {
+  background-color: var(--bgColor-muted, #f6f8fa);
+  padding: 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 8px 0;
+}
+
+.enhanced-github-floating-content code {
+  font-family: ui-monospace, SFMono-Regular, SF Mono, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* Dark mode for floating box */
+@media (prefers-color-scheme: dark) {
+  .enhanced-github-chevron-btn {
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-chevron-btn:hover {
+    color: var(--fgColor-default, #c9d1d9);
+    background-color: var(--bgColor-neutral-muted, rgba(110, 118, 129, 0.4));
+  }
+
+  .enhanced-github-chevron-btn.active {
+    color: var(--fgColor-accent, #58a6ff);
+    background-color: rgba(56, 139, 253, 0.15);
+  }
+
+  .enhanced-github-floating-description {
+    background-color: var(--bgColor-default, #0d1117);
+    border-color: var(--borderColor-default, #30363d);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  .enhanced-github-floating-header {
+    background-color: var(--bgColor-muted, #161b22);
+    border-bottom-color: var(--borderColor-muted, #30363d);
+  }
+
+  .enhanced-github-floating-title {
+    color: var(--fgColor-default, #c9d1d9);
+  }
+
+  .enhanced-github-floating-close {
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-floating-close:hover {
+    color: var(--fgColor-default, #c9d1d9);
+  }
+
+  .enhanced-github-floating-content pre {
+    background-color: var(--bgColor-muted, #161b22);
+  }
+}
+
+/* Inline Copy Button for Individual Review Comments */
+.enhanced-github-inline-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 4px;
+  margin: 0 4px;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--fgColor-muted, #656d76);
+  transition: color 0.15s ease, background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.enhanced-github-inline-copy-btn:hover {
+  color: var(--fgColor-default, #1f2328);
+  background-color: var(--bgColor-neutral-muted, rgba(175, 184, 193, 0.2));
+}
+
+.enhanced-github-inline-copy-btn:active {
+  background-color: var(--bgColor-neutral-emphasis, rgba(175, 184, 193, 0.4));
+}
+
+.enhanced-github-inline-copy-btn.enhanced-github-status-success {
+  color: var(--fgColor-success, #1a7f37) !important;
+  background-color: var(--bgColor-success-muted, #dafbe1) !important;
+}
+
+.enhanced-github-inline-copy-btn.enhanced-github-status-error {
+  color: var(--fgColor-danger, #cf222e) !important;
+  background-color: var(--bgColor-danger-muted, #ffebe9) !important;
+}
+
+.enhanced-github-inline-copy-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* Dark mode support for inline copy button */
+@media (prefers-color-scheme: dark) {
+  .enhanced-github-inline-copy-btn {
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-inline-copy-btn:hover {
+    color: var(--fgColor-default, #c9d1d9);
+    background-color: var(--bgColor-neutral-muted, rgba(110, 118, 129, 0.4));
+  }
+
+  .enhanced-github-inline-copy-btn.enhanced-github-status-success {
+    color: var(--fgColor-success, #3fb950) !important;
+    background-color: rgba(46, 160, 67, 0.15) !important;
+  }
+
+  .enhanced-github-inline-copy-btn.enhanced-github-status-error {
+    color: var(--fgColor-danger, #f85149) !important;
+    background-color: rgba(248, 81, 73, 0.15) !important;
+  }
+}
+
+/* Refresh Button */
+.enhanced-github-refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  margin-left: 8px;
+  background: none;
+  border: 1px solid var(--borderColor-muted, #d0d7de);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--fgColor-muted, #656d76);
+  font-size: 14px;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.enhanced-github-refresh-btn:hover {
+  color: var(--fgColor-default, #1f2328);
+  background-color: var(--bgColor-neutral-muted, rgba(175, 184, 193, 0.2));
+  border-color: var(--borderColor-default, #d0d7de);
+}
+
+.enhanced-github-refresh-btn:active {
+  background-color: var(--bgColor-neutral-emphasis, rgba(175, 184, 193, 0.4));
+}
+
+/* Dark mode for refresh button */
+@media (prefers-color-scheme: dark) {
+  .enhanced-github-refresh-btn {
+    border-color: var(--borderColor-muted, #30363d);
+    color: var(--fgColor-muted, #8b949e);
+  }
+
+  .enhanced-github-refresh-btn:hover {
+    color: var(--fgColor-default, #c9d1d9);
+    background-color: var(--bgColor-neutral-muted, rgba(110, 118, 129, 0.4));
+  }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .enhanced-github-info-bar {
+    gap: 12px;
+    padding: 6px 0;
+  }
+
+  .enhanced-github-info-item {
+    font-size: 12px;
+  }
+}
