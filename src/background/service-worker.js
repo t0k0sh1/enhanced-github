@@ -14,6 +14,7 @@
       showDescriptionPanel: true,
       showMergeStatus: true,
       showReviewResolution: true,
+      enableListIndent: true,
     },
   };
 

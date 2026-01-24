@@ -16,6 +16,7 @@
     'stickyTabNav',
     'showCopyReviews',
     'showDescriptionPanel',
+    'enableListIndent',
   ];
 
   // Initialize popup
@@ -26,6 +27,7 @@
       stickyTabNav: document.getElementById('stickyTabNav'),
       showCopyReviews: document.getElementById('showCopyReviews'),
       showDescriptionPanel: document.getElementById('showDescriptionPanel'),
+      enableListIndent: document.getElementById('enableListIndent'),
     };
 
     loadSettings();
@@ -40,6 +42,7 @@
       elements.stickyTabNav.checked = settings.ui.stickyTabNav;
       elements.showCopyReviews.checked = settings.ui.showCopyReviews;
       elements.showDescriptionPanel.checked = settings.ui.showDescriptionPanel;
+      elements.enableListIndent.checked = settings.ui.enableListIndent;
     }
   }
 
@@ -59,6 +62,7 @@
       stickyTabNav: elements.stickyTabNav.checked,
       showCopyReviews: elements.showCopyReviews.checked,
       showDescriptionPanel: elements.showDescriptionPanel.checked,
+      enableListIndent: elements.enableListIndent.checked,
     };
 
     await sendMessage({ type: MESSAGE_TYPES.SAVE_SETTINGS, settings: settings });

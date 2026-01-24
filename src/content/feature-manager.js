@@ -4,11 +4,13 @@
 import * as stickyNav from '../features/sticky-nav/index.js';
 import * as descriptionPanel from '../features/description-panel/index.js';
 import * as copyReviews from '../features/copy-reviews/index.js';
+import * as listIndent from '../features/list-indent/index.js';
 
 const features = [
   { name: 'stickyNav', module: stickyNav },
   { name: 'descriptionPanel', module: descriptionPanel },
   { name: 'copyReviews', module: copyReviews },
+  { name: 'listIndent', module: listIndent },
 ];
 
 const activeFeatures = new Set();

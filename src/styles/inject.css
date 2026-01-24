@@ -8,10 +8,17 @@
 /* Sticky tab navigation - appears below GitHub's fixed header */
 /* Only applied when .enhanced-github-sticky-tab class is on body */
 /* Only target the main PR tab navigation, not other tabnavs like Review changes */
+/* Uses --enhanced-github-sticky-nav-top CSS variable set by JS for dynamic positioning */
+
+/* 1. Modern UI using :has() - targets .tabnav containing PR tabs (Conversation, Files changed, Checks) */
+body.enhanced-github-sticky-tab .tabnav:has(nav[aria-label*="Pull request"]),
+/* 2. Primer React UI (Commits page) - targets prc-PageHeader-Navigation containing PR tabs */
+body.enhanced-github-sticky-tab [class*="prc-PageHeader-Navigation"]:has(nav[aria-label*="Pull request"]),
+/* 3. Legacy fallback selectors for compatibility */
 body.enhanced-github-sticky-tab .pr-alerts-banner ~ .tabnav,
 body.enhanced-github-sticky-tab [data-catalyst] > .tabnav {
   position: sticky !important;
-  top: 64px !important;
+  top: var(--enhanced-github-sticky-nav-top, 64px) !important;
   z-index: 90 !important;
   background-color: var(--bgColor-default, #ffffff) !important;
   padding-top: 8px !important;
@@ -21,6 +28,8 @@ body.enhanced-github-sticky-tab [data-catalyst] > .tabnav {
 
 /* Dark mode support for sticky tab */
 @media (prefers-color-scheme: dark) {
+  body.enhanced-github-sticky-tab .tabnav:has(nav[aria-label*="Pull request"]),
+  body.enhanced-github-sticky-tab [class*="prc-PageHeader-Navigation"]:has(nav[aria-label*="Pull request"]),
   body.enhanced-github-sticky-tab .pr-alerts-banner ~ .tabnav,
   body.enhanced-github-sticky-tab [data-catalyst] > .tabnav {
     background-color: var(--bgColor-default, #0d1117) !important;

@@ -9,6 +9,8 @@ import { setupUrlChangeDetection } from './url-observer.js';
 let isInitialized = false;
 let currentSettings = null;
 
+const STORAGE_KEY = 'enhancedGithubSettings';
+
 async function init() {
   if (isInitialized) {
     return;
@@ -29,9 +31,33 @@ async function init() {
 
     // Setup URL change detection for SPA navigation
     setupUrlChangeDetection(handleUrlChange);
+
+    // Listen for settings changes
+    setupSettingsChangeListener();
   } catch {
     // Initialization failed silently
   }
+}
+
+function setupSettingsChangeListener() {
+  if (chrome.storage && chrome.storage.onChanged) {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'sync' && changes[STORAGE_KEY]) {
+        // Settings changed, update features
+        const newSettings = changes[STORAGE_KEY].newValue || {};
+        currentSettings = mergeWithDefaults(newSettings);
+        applySettings(currentSettings);
+      }
+    });
+  }
+}
+
+function mergeWithDefaults(settings) {
+  const result = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
+  if (settings && settings.ui) {
+    Object.assign(result.ui, settings.ui);
+  }
+  return result;
 }
 
 function handleUrlChange() {

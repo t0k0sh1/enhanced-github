@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
     stickyTabNav: true,
     showCopyReviews: true,
     showDescriptionPanel: true,
+    enableListIndent: true,
   },
 };
 
