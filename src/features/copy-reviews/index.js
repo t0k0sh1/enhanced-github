@@ -5,6 +5,7 @@ import { CSS_CLASSES } from '../../shared/constants.js';
 import { createIcon } from '../../shared/icons.js';
 import { parseGitHubUrl } from '../../shared/url-parser.js';
 import { htmlToMarkdown } from '../../shared/html-to-markdown.js';
+import { waitForElement } from '../../shared/dom-ready.js';
 
 let commentObserver = null;
 
@@ -82,23 +83,51 @@ function createInlineCopyButton(commentEl) {
   return btn;
 }
 
-function injectCopyButtonsToComments(retryCount = 0) {
-  const MAX_RETRIES = 10;
-  const RETRY_DELAY = 500;
-
+function injectCopyButtonsToComments() {
   const urlInfo = parseGitHubUrl(window.location.href);
-  if (!urlInfo || urlInfo.type !== 'pr-detail') {
-    return;
+  if (!urlInfo || !['pr-detail', 'issue-detail'].includes(urlInfo.type)) {
+    return false;
   }
 
+  let foundAny = false;
+
+  // 新しいGitHub UI (React): [data-wrapper-timeline-id] でコメントを取得
+  const newUIComments = document.querySelectorAll('[data-wrapper-timeline-id]');
+  newUIComments.forEach((commentEl) => {
+    if (commentEl.querySelector(`.${CSS_CLASSES.COPY_BTN}`)) {
+      foundAny = true;
+      return;
+    }
+
+    // ヘッダー部分を探す
+    const header = commentEl.querySelector('[data-testid="comment-header"]');
+    if (header) {
+      // メニューボタンの前に配置
+      const menuBtn = header.querySelector('[data-testid="comment-header-hamburger"]');
+      if (menuBtn?.parentElement) {
+        const btn = createInlineCopyButton(commentEl);
+        btn.style.marginRight = '4px';
+        menuBtn.parentElement.insertBefore(btn, menuBtn);
+        foundAny = true;
+        return;
+      }
+      // フォールバック: ヘッダーの末尾に追加
+      const btn = createInlineCopyButton(commentEl);
+      btn.style.marginLeft = '8px';
+      header.appendChild(btn);
+      foundAny = true;
+    }
+  });
+
+  if (foundAny) return true;
+
+  // 従来のGitHub UI（フォールバック）
   const commentSelectors = [
     '.review-comment',
     '.timeline-comment',
     '.js-comment',
     '.discussion-timeline-item .comment',
   ];
-
-  let foundAny = false;
 
   commentSelectors.forEach((selector) => {
     const comments = document.querySelectorAll(selector);
@@ -126,9 +155,7 @@ function injectCopyButtonsToComments(retryCount = 0) {
     });
   });
 
-  if (!foundAny && retryCount < MAX_RETRIES) {
-    setTimeout(() => injectCopyButtonsToComments(retryCount + 1), RETRY_DELAY);
-  }
+  return foundAny;
 }
 
 function removeInlineCopyButtons() {
@@ -141,7 +168,7 @@ function setupCommentObserver() {
   }
 
   const urlInfo = parseGitHubUrl(window.location.href);
-  if (!urlInfo || urlInfo.type !== 'pr-detail') {
+  if (!urlInfo || !['pr-detail', 'issue-detail'].includes(urlInfo.type)) {
     return;
   }
 
@@ -152,7 +179,11 @@ function setupCommentObserver() {
       if (mutation.type === 'childList' && mutation.addedNodes.length > 0) {
         for (const node of mutation.addedNodes) {
           if (node.nodeType === Node.ELEMENT_NODE) {
-            if (node.classList?.contains('review-comment') ||
+            // 新しいUI: [data-wrapper-timeline-id]
+            if (node.hasAttribute?.('data-wrapper-timeline-id') ||
+                node.querySelector?.('[data-wrapper-timeline-id]') ||
+                // 従来のUI
+                node.classList?.contains('review-comment') ||
                 node.classList?.contains('timeline-comment') ||
                 node.querySelector?.('.review-comment, .timeline-comment')) {
               hasNewComments = true;
@@ -178,7 +209,45 @@ function setupCommentObserver() {
   });
 }
 
-export function init() {
+export async function init(signal) {
+  const urlInfo = parseGitHubUrl(window.location.href);
+  if (!urlInfo || !['pr-detail', 'issue-detail'].includes(urlInfo.type)) {
+    return;
+  }
+
+  // Check abort before starting
+  if (signal?.aborted) {
+    return;
+  }
+
+  // Wait for page content to be ready first (timeline container)
+  // This ensures the page has finished its SPA transition
+  try {
+    // 新しいUI + 従来のUI両方のセレクタ
+    await waitForElement('#issue-timeline, [data-testid="issue-timeline-container"], .js-discussion, #discussion_bucket, .pull-discussion-timeline', {
+      timeout: 5000,
+      signal,
+    });
+
+    if (signal?.aborted) return;
+
+    // Then wait for comments to appear (shorter timeout - might not have comments)
+    // 新しいUI: [data-wrapper-timeline-id], 従来: .review-comment, .timeline-comment
+    await waitForElement('[data-wrapper-timeline-id], .review-comment, .timeline-comment, .js-comment', {
+      timeout: 3000,
+      signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      return;
+    }
+    // Timeout - proceed anyway, observer will catch later additions
+  }
+
+  if (signal?.aborted) {
+    return;
+  }
+
   injectCopyButtonsToComments();
   setupCommentObserver();
 }

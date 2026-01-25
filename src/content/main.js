@@ -3,11 +3,13 @@
 
 import { MESSAGE_TYPES, DEFAULT_SETTINGS } from '../shared/constants.js';
 import { sendMessage, onContextInvalidated, isContextValid } from '../shared/messaging.js';
+import { waitForPRPageReady } from '../shared/dom-ready.js';
 import { applySettings, cleanupAllFeatures, reinitializeFeatures } from './feature-manager.js';
 import { setupUrlChangeDetection } from './url-observer.js';
 
 let isInitialized = false;
 let currentSettings = null;
+let reinitAbortController = null;
 
 const STORAGE_KEY = 'enhancedGithubSettings';
 
@@ -26,8 +28,13 @@ async function init() {
     // Fetch settings from background script
     currentSettings = await sendMessage({ type: MESSAGE_TYPES.GET_SETTINGS }).catch(() => DEFAULT_SETTINGS);
 
+    // Wait for PR page DOM to be ready before applying settings
+    await waitForPRPageReady();
+
+    if (!isContextValid()) return;
+
     // Apply settings to enable/disable features
-    applySettings(currentSettings);
+    await applySettings(currentSettings);
 
     // Setup URL change detection for SPA navigation
     setupUrlChangeDetection(handleUrlChange);
@@ -60,19 +67,30 @@ function mergeWithDefaults(settings) {
   return result;
 }
 
-function handleUrlChange() {
+async function handleUrlChange() {
   if (!isContextValid()) return;
 
-  // Clean up and reinitialize features after a short delay
-  // to allow the new page content to load
-  setTimeout(() => {
-    try {
-      if (!isContextValid()) return;
-      reinitializeFeatures(currentSettings);
-    } catch {
-      // URL change handling failed silently
+  // Abort previous pending reinitialization
+  if (reinitAbortController) {
+    reinitAbortController.abort();
+  }
+  reinitAbortController = new AbortController();
+  const signal = reinitAbortController.signal;
+
+  try {
+    // Wait for the new page content to be ready
+    await waitForPRPageReady(signal);
+
+    if (!isContextValid()) return;
+    if (signal.aborted) return;
+
+    await reinitializeFeatures(currentSettings);
+  } catch (error) {
+    // Ignore AbortError (expected when navigating quickly)
+    if (error.name !== 'AbortError') {
+      console.warn('[Enhanced GitHub] URL change handling failed:', error);
     }
-  }, 500);
+  }
 }
 
 // Start initialization

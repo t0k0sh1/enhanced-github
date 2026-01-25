@@ -22,6 +22,23 @@ export function parseGitHubUrl(url) {
       };
     }
 
+    if (pathParts.length >= 4 && pathParts[2] === 'issues') {
+      return {
+        type: 'issue-detail',
+        owner: pathParts[0],
+        repo: pathParts[1],
+        issueNumber: parseInt(pathParts[3], 10),
+      };
+    }
+
+    if (pathParts.length >= 3 && pathParts[2] === 'issues') {
+      return {
+        type: 'issue-list',
+        owner: pathParts[0],
+        repo: pathParts[1],
+      };
+    }
+
     return null;
   } catch {
     return null;
@@ -34,6 +51,18 @@ export function isPRDetailPage(urlInfo) {
 
 export function isPRListPage(urlInfo) {
   return urlInfo?.type === 'pr-list';
+}
+
+export function isIssueDetailPage(urlInfo) {
+  return urlInfo?.type === 'issue-detail';
+}
+
+export function isIssueListPage(urlInfo) {
+  return urlInfo?.type === 'issue-list';
+}
+
+export function isDetailPage(urlInfo) {
+  return urlInfo?.type === 'pr-detail' || urlInfo?.type === 'issue-detail';
 }
 
 export function isConversationTab() {

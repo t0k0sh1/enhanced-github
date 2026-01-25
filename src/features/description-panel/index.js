@@ -5,6 +5,7 @@ import { ELEMENT_IDS, CSS_CLASSES } from '../../shared/constants.js';
 import { ICON_PATHS } from '../../shared/icons.js';
 import { parseGitHubUrl } from '../../shared/url-parser.js';
 import { htmlToMarkdown } from '../../shared/html-to-markdown.js';
+import { waitForElement } from '../../shared/dom-ready.js';
 
 let currentPRBody = null;
 
@@ -84,8 +85,9 @@ function extractPRDescriptionFromDOM() {
   return null;
 }
 
-async function fetchPRDescriptionFromPage(owner, repo, pullNumber) {
-  const conversationUrl = `https://github.com/${owner}/${repo}/pull/${pullNumber}`;
+async function fetchDescriptionFromPage(owner, repo, number, pageType) {
+  const pathSegment = pageType === 'issue-detail' ? 'issues' : 'pull';
+  const conversationUrl = `https://github.com/${owner}/${repo}/${pathSegment}/${number}`;
 
   try {
     const response = await fetch(conversationUrl, {
@@ -301,9 +303,12 @@ function createFloatingBox(prBody, btnElement) {
   const header = document.createElement('div');
   header.className = CSS_CLASSES.FLOATING_HEADER;
 
+  const urlInfo = parseGitHubUrl(window.location.href);
+  const isIssue = urlInfo?.type === 'issue-detail';
+
   const title = document.createElement('span');
   title.className = CSS_CLASSES.FLOATING_TITLE;
-  title.textContent = 'PR Description';
+  title.textContent = isIssue ? 'Issue Description' : 'PR Description';
 
   const closeBtn = document.createElement('button');
   closeBtn.className = CSS_CLASSES.FLOATING_CLOSE;
@@ -340,6 +345,47 @@ function createFloatingBox(prBody, btnElement) {
   document.body.appendChild(box);
 }
 
+function findButtonAnchor() {
+  const urlInfo = parseGitHubUrl(window.location.href);
+  const isIssue = urlInfo?.type === 'issue-detail';
+
+  if (isIssue) {
+    // Issueページ: タイトル横に配置
+    // 新しいGitHub UI: .markdown-title または [data-testid="issue-title"]
+    const markdownTitle = document.querySelector('.markdown-title, [data-testid="issue-title"]');
+    if (markdownTitle?.parentElement) return { element: markdownTitle.parentElement, append: true };
+
+    // h1 bdi（タイトル要素）
+    const h1Bdi = document.querySelector('h1 bdi');
+    if (h1Bdi?.parentElement) return { element: h1Bdi.parentElement, append: true };
+
+    // フォールバック: 古いセレクタ
+    const issueHeader = document.querySelector('.gh-header-title');
+    if (issueHeader) return { element: issueHeader, append: true };
+
+    const issueTitle = document.querySelector('.js-issue-title');
+    if (issueTitle?.parentElement) return { element: issueTitle.parentElement, append: true };
+
+    return null;
+  }
+
+  // PRページ: Conversationタブに配置
+  let conversationTab = document.querySelector('#conversation-tab-header');
+  if (conversationTab) return { element: conversationTab, append: true };
+
+  conversationTab = document.querySelector('a[href$="/conversation"]');
+  if (conversationTab) return { element: conversationTab, append: true };
+
+  const tabs = document.querySelectorAll('.tabnav-tab');
+  for (const tab of tabs) {
+    if (tab.textContent.includes('Conversation')) {
+      return { element: tab, append: true };
+    }
+  }
+
+  return null;
+}
+
 function renderDescriptionButton(prBody) {
   removeDescriptionButton();
   currentPRBody = prBody;
@@ -348,28 +394,18 @@ function renderDescriptionButton(prBody) {
     return;
   }
 
-  let conversationTab = document.querySelector('#conversation-tab-header');
-  if (!conversationTab) {
-    conversationTab = document.querySelector('a[href$="/conversation"]');
-  }
-  if (!conversationTab) {
-    const tabs = document.querySelectorAll('.tabnav-tab');
-    for (const tab of tabs) {
-      if (tab.textContent.includes('Conversation')) {
-        conversationTab = tab;
-        break;
-      }
-    }
-  }
-
-  if (!conversationTab) {
+  const anchor = findButtonAnchor();
+  if (!anchor) {
     return;
   }
+
+  const urlInfo = parseGitHubUrl(window.location.href);
+  const isIssue = urlInfo?.type === 'issue-detail';
 
   const btn = document.createElement('span');
   btn.id = ELEMENT_IDS.DESCRIPTION_BTN;
   btn.className = CSS_CLASSES.CHEVRON_BTN;
-  btn.title = 'Show PR Description';
+  btn.title = isIssue ? 'Show Issue Description' : 'Show PR Description';
 
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 16 16');
@@ -387,18 +423,62 @@ function renderDescriptionButton(prBody) {
     toggleFloatingBox(btn);
   });
 
-  conversationTab.appendChild(btn);
+  anchor.element.appendChild(btn);
 }
 
-async function renderDescriptionPanel(retryCount = 0) {
-  const MAX_RETRIES = 5;
-  const RETRY_DELAY = 300;
-
+async function renderDescriptionPanel(signal) {
   const urlInfo = parseGitHubUrl(window.location.href);
-  if (!urlInfo || urlInfo.type !== 'pr-detail') {
+  if (!urlInfo || !['pr-detail', 'issue-detail'].includes(urlInfo.type)) {
     return;
   }
 
+  // Check abort before starting
+  if (signal?.aborted) {
+    return;
+  }
+
+  // Wait for PR content to be ready - need both the tab and the description body
+  // These selectors indicate the PR page content is fully loaded
+  const prContentSelectors = [
+    '.js-quote-selection-container .comment-body',
+    '.js-issue-body .comment-body',
+    '.timeline-comment.comment .comment-body',
+    '#discussion_bucket .comment-body',
+    '.markdown-body.comment-body',
+  ].join(', ');
+
+  // Selectors for page ready detection
+  const isIssue = urlInfo.type === 'issue-detail';
+  const pageReadySelectors = isIssue
+    ? '.markdown-title, [data-testid="issue-title"], h1 bdi, .gh-header-title, .js-issue-title'
+    : '#conversation-tab-header, a[href$="/conversation"], .tabnav-tab';
+
+  try {
+    // First wait for the page header/tab to be ready
+    await waitForElement(pageReadySelectors, {
+      timeout: 5000,
+      signal,
+    });
+
+    if (signal?.aborted) return;
+
+    // Then wait for PR body content (with shorter timeout - might not exist)
+    await waitForElement(prContentSelectors, {
+      timeout: 3000,
+      signal,
+    });
+  } catch (error) {
+    if (error.name === 'AbortError') {
+      return;
+    }
+    // Timeout - continue anyway, will try fetch fallback
+  }
+
+  if (signal?.aborted) {
+    return;
+  }
+
+  // Try to extract description from DOM first
   let description = extractPRDescriptionFromDOM();
 
   if (description) {
@@ -406,22 +486,21 @@ async function renderDescriptionPanel(retryCount = 0) {
     return;
   }
 
-  if (retryCount === 0) {
-    description = await fetchPRDescriptionFromPage(urlInfo.owner, urlInfo.repo, urlInfo.pullNumber);
+  // Fallback: fetch from page
+  const number = urlInfo.type === 'issue-detail' ? urlInfo.issueNumber : urlInfo.pullNumber;
+  description = await fetchDescriptionFromPage(urlInfo.owner, urlInfo.repo, number, urlInfo.type);
 
-    if (description) {
-      renderDescriptionButton(description);
-      return;
-    }
+  if (signal?.aborted) {
+    return;
   }
 
-  if (retryCount < MAX_RETRIES) {
-    setTimeout(() => renderDescriptionPanel(retryCount + 1), RETRY_DELAY);
+  if (description) {
+    renderDescriptionButton(description);
   }
 }
 
-export function init() {
-  renderDescriptionPanel();
+export async function init(signal) {
+  await renderDescriptionPanel(signal);
 }
 
 export function cleanup() {
